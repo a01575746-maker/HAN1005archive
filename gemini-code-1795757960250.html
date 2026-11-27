@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Lightweight Physics Tracker</title>
+    <style>
+        /* 기본 레이아웃 설정 */
+        body { font-family: sans-serif; padding: 20px; }
+        .video-container { position: relative; display: inline-block; }
+        video { width: 640px; height: 360px; background: #000; }
+        /* 비디오 위에 투명하게 겹치는 캔버스 */
+        canvas { position: absolute; top: 0; left: 0; cursor: crosshair; }
+        
+        /* --- 인쇄 설정 --- */
+        @media print {
+            /* 1. 머리글/바닥글(확장자명, URL 등) 여백을 없애서 출력 방지 */
+            @page { margin: 0; }
+            body { margin: 1.6cm; } /* 내용이 잘리지 않도록 본문에만 여백 부여 */
+            
+            /* 2. 화면에 표시된 배경색과 그래픽이 그대로 인쇄되도록 강제 설정 */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            /* 인쇄 시 불필요한 UI 숨기기 */
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <h2>웹 기반 모션 트래커 (프로토타입)</h2>
+    
+    <div class="video-container">
+        <video id="myVideo" controls>
+            <source src="your_video.mp4" type="video/mp4">
+            브라우저가 비디오 태그를 지원하지 않습니다.
+        </video>
+        <canvas id="overlayCanvas" width="640" height="360"></canvas>
+    </div>
+
+    <div class="controls no-print">
+        <br>
+        <button onclick="setOriginMode()">1. 원점(x-y축) 설정</button>
+        <button onclick="setScaleMode()">2. 기준 길이 설정</button>
+        <button onclick="setTrackingMode()">3. 질점 추적 시작</button>
+    </div>
+
+    <div id="dataOutput">
+        <h3>추출된 데이터</h3>
+        <ul id="dataList"></ul>
+    </div>
+
+    <script>
+        const video = document.getElementById('myVideo');
+        const canvas = document.getElementById('overlayCanvas');
+        const ctx = canvas.getContext('2d');
+        const dataList = document.getElementById('dataList');
+
+        let trackingData = [];
+        let currentMode = 'tracking'; // 현재 클릭 모드 (origin, scale, tracking 등)
+
+        // 캔버스 클릭 이벤트
+        canvas.addEventListener('click', function(event) {
+            if(currentMode !== 'tracking') return;
+
+            // 캔버스 내 클릭 좌표 계산
+            const rect = canvas.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            const time = video.currentTime;
+
+            // 데이터 저장
+            trackingData.push({ t: time, x: x, y: y });
+
+            // 화면에 점 찍기
+            ctx.fillStyle = 'red';
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 텍스트로 데이터 표시
+            const listItem = document.createElement('li');
+            listItem.textContent = `시간: ${time.toFixed(2)}s | 좌표: (${x.toFixed(0)}, ${y.toFixed(0)})`;
+            dataList.appendChild(listItem);
+        });
+
+        // 모드 변경 함수 (추후 기능 확장용)
+        function setOriginMode() { currentMode = 'origin'; alert('원점이 될 위치를 클릭하세요.'); }
+        function setScaleMode() { currentMode = 'scale'; alert('기준이 되는 물체의 양 끝을 클릭하세요.'); }
+        function setTrackingMode() { currentMode = 'tracking'; alert('영상을 재생/정지하며 물체를 클릭하세요.'); }
+    </script>
+
+</body>
+</html>
